@@ -1,0 +1,11 @@
+# Add these entries to the repository's existing .gitignore
+.env
+.venv/
+node_modules/
+__pycache__/
+*.session
+*.session-journal
+.mtproto-session.json
+.telepulse-sessions.json
+.telepulse-bot-recovery.json
+.telepulse-crm.json
