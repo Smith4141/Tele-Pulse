@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>সাবস্ক্রাইব করুন</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
+  input[type="text"], input[type="tel"] {
+    width: 100%; padding: 10px; margin: 6px 0 14px; box-sizing: border-box;
+    border: 1px solid #ccc; border-radius: 6px;
+  }
+  label.checkbox { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; margin-bottom: 16px; }
+  button { width: 100%; padding: 12px; background: #0088cc; color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+  button:disabled { background: #999; cursor: not-allowed; }
+  #status { margin-top: 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h2>আমাদের অফার ও আপডেট পেতে সাবস্ক্রাইব করুন</h2>
+
+<form id="optinForm">
+  <label for="name">আপনার নাম</label>
+  <input type="text" id="name" name="name" required />
+
+  <label for="phone">ফোন নম্বর</label>
+  <input type="tel" id="phone" name="phone" placeholder="01XXXXXXXXX" required />
+
+  <label class="checkbox">
+    <input type="checkbox" id="consent" name="consent" required />
+    <span>আমি স্বেচ্ছায় Telegram-এর মাধ্যমে মার্কেটিং অফার ও আপডেট পেতে সম্মত। আমি জানি যেকোনো সময় /stop লিখে বন্ধ করতে পারব।</span>
+  </label>
+
+  <button type="submit" id="submitBtn">পরবর্তী ধাপ — Telegram-এ যোগ দিন</button>
+  <div id="status"></div>
+</form>
+
+<script>
+// ---- এই দুটো মান আপনার নিজের সার্ভার/বট অনুযায়ী বদলে দিন ----
+const BACKEND_URL = "https://your-backend.example.com/api/subscribers"; // নিচের server-এ এই endpoint বানানো হবে
+const BOT_USERNAME = "your_bot_username"; // BotFather থেকে পাওয়া username, @ ছাড়া
+// -----------------------------------------------------------
+
+const form = document.getElementById("optinForm");
+const statusEl = document.getElementById("status");
+const submitBtn = document.getElementById("submitBtn");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const consent = document.getElementById("consent").checked;
+
+  if (!consent) {
+    statusEl.textContent = "সাবস্ক্রাইব করতে সম্মতি চেকবক্সে টিক দিন।";
+    return;
+  }
+
+  submitBtn.disabled = true;
+  statusEl.textContent = "প্রসেস হচ্ছে...";
+
+  try {
+    // ধাপ ১: সার্ভারে "pending" এন্ট্রি তৈরি করুন, একটা subscriberId ফেরত আসবে
+    const res = await fetch(BACKEND_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, phone, consent: true }),
+    });
+
+    if (!res.ok) throw new Error("সার্ভার এরর");
+    const data = await res.json(); // { subscriberId: "abc123" }
+
+    // ধাপ ২: সরাসরি Telegram বটে রিডাইরেক্ট করুন — এখানেই আসল "/start" সম্মতি নেওয়া হয়
+    const botLink = `https://t.me/${BOT_USERNAME}?start=cust_${data.subscriberId}`;
+    statusEl.textContent = "Telegram-এ নিয়ে যাওয়া হচ্ছে...";
+    window.location.href = botLink;
+  } catch (err) {
+    statusEl.textContent = "কিছু ভুল হয়েছে, আবার চেষ্টা করুন।";
+    submitBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
